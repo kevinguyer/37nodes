@@ -13,7 +13,7 @@ modules · L = several days, new subsystem · XL = its own release.
 
 Source: first batch from a heavy daily user, received 2026-09-02; second
 batch from the same user, received 2026-10-12 (FR-13…FR-22, and an extension
-of FR-12).
+of FR-12); third batch, received 2026-12-08 (BUG-4, BUG-5, FR-23, FR-24).
 
 ---
 
@@ -24,6 +24,8 @@ of FR-12).
 | BUG-1 | "Move to…" leaves a ghost copy of the moved item in its old list | Done (build 47, F67) | S | High |
 | BUG-2 | Jumping (Ctrl+K) while the caret is in the zoom header leaves the old title in the header | Done (build 46, F41) | S | **Highest** — can corrupt a title |
 | BUG-3 | Cannot link to an item whose title itself contains a `[[link]]` | Declined (by design) | — | — |
+| BUG-4 | "Search within" (`a > b`) finds nothing when one item matches both sides | Discuss | S | High — the feature reads as broken |
+| BUG-5 | Tags pane ignores the active filter: lists every tag in the zoom, not the filtered view | Discuss | S | Medium |
 
 ### BUG-1 — ghost row after "Move to…"
 
@@ -92,6 +94,59 @@ title matching on purpose) or an escaping syntax nobody would type.
 **Recommendation:** decline, and add one sentence to F44 in the PRD saying
 so. Revisit only if he has a real use for it.
 
+### BUG-4 — "search within" shows nothing
+
+**Reported as:** "I have two nodes containing the word *test*, and one of them
+is tagged. Searching for `test > tag` shows a blank screen instead of the
+tagged node."
+
+**Cause (from the code; behaves as F76 specifies, and F76 is what is wrong).**
+`>` was specified as *strict ancestry*: in `a > b`, a result must match `b`
+and have an **ancestor** matching `a`. The item that matches `a` is only ever
+an anchor, never a candidate. His two items are leaves that each contain
+"test"; the tagged one matches both sides itself, has no matching ancestor, and
+so is not a result. The screen is the "No matches." state.
+
+His reading is the natural one and the spec's is not. Typing `test` shows a
+view: the matching items and everything beneath them. "Search within" means
+*narrow that view* — and the view includes the matching items themselves.
+
+**Proposed fix:** make scope **inclusive**. `a > b` = items matching `b` that
+are *at or under* an item matching `a` — exactly the set the first search put
+on screen (`under`). One-line change of rule in `computeFilter`'s stage walk
+(an item that satisfies group *i* may also be tested against group *i+1*),
+F76 reworded, a test case, a What's-new line.
+
+- Consequence to accept: `acme > #urgent` now also returns the *acme* item
+  itself if it carries `#urgent`. That is consistent, and rarely surprising.
+- `a b` (same item) and `a > b` (at or under) then differ only by the
+  descendants, which is the distinction people actually mean.
+- If "tag" was typed without `#`, it is a plain word and the same fix applies.
+
+### BUG-5 — Tags pane ignores the filter
+
+**Reported as:** "If I'm fully zoomed out and then filter by link, the pane
+should list only the tags in that filtered view, but it lists all possible
+tags, including those no longer visible."
+
+**Cause.** `tagsForPanel(view.focusId)` scopes the tag index to the **zoom**
+only. A search, tag or `links:` filter changes what is on screen but not what
+the pane counts. The section header already switches to "Tags in this view"
+when zoomed, which makes the promise the pane then breaks under a filter.
+
+**Proposed fix:** while a filter is active, count tags over the filter's
+`under` set (results and everything beneath them — the non-dimmed rows), and
+title the section "Tags in this view". Dimmed ancestors do not count: they are
+context, not results. Tags that are terms of the current query stay listed
+even at zero, so they can be clicked off (the F71 rule). The `#` suggester
+keeps the whole vocabulary, as now.
+
+- Not related to BUG-4 in code, only in feel: both are "the filtered view is
+  not treated as the view."
+- Worth stating in the PRD: a plain click on a pane tag *replaces* the query,
+  Shift+click *narrows* it — in a filtered view Shift+click is usually the one
+  he wants.
+
 ---
 
 ## Documentation
@@ -122,7 +177,7 @@ mechanism that keeps it current.
 | FR-4 | Option: don't jump after "Move to…" | Done (build 84, F81) | S | Low | Both: a ☰ preference and `Shift+Enter` in the picker; covers Mirror to… too |
 | FR-5 | Hide completed items in the backlinks list | Done (build 60, F69) | S | Low | Yes; follows the global Hide-completed toggle |
 | FR-6 | "Mirror to…" command | Done (build 78, F80) | S–M | Low | `Alt+Shift+M`; rides on the Move-to picker |
-| FR-7 | Multi-line (multi-item) selection | Discuss | XL | Medium | Yes, but as its own release, scoped to sibling ranges |
+| FR-7 | Multi-line (multi-item) selection | **Tabled** (2026-10-15) | XL | Medium | Risk register and entry criteria below; revisit only on a concrete need |
 | FR-8 | On a mirror, show every other place it appears | Done (build 87, F83) | S | Low | "Also appears in": original + mirrors, current marked |
 | FR-9 | Ctrl+Home / Ctrl+End: first / last item in view | Done (build 48, F68) | S | Low | Yes |
 | FR-10 | Panel section for the zoomed-into item as well as the selected one | Done (build 52, F61) | S–M | Low | Yes |
@@ -139,6 +194,8 @@ mechanism that keeps it current.
 | FR-20 | Distinct glyph for mirrors (diamond) | Done (build 85, F82) | S | Low | Filled diamond = original with mirrors, hollow = mirror (decided 2026-10-13) |
 | FR-21 | Tag counts exclude completed items; hide zero-count tags | Done (build 60, F71) | S | Low | Panel only; follows the global toggle |
 | FR-22 | Starred / backlink click zooms into the item | Done (build 89, F84) | S | Low | Leaf zooms to its parent with the item focused (decided 2026-10-13); pref + Alt+click |
+| FR-23 | Option: hide items that link to a completed item | Discuss | M | Medium | Needs a precise definition first; see questions |
+| FR-24 | `Alt+K`: jump to an item without zooming | Discuss | S | Low | Yes; the picker already has the behaviour (`jumpToNode`) |
 
 ### FR-1 — several tags at once
 
@@ -246,6 +303,60 @@ Move to, Mirror to. Escape or any plain keystroke drops back to a caret.
   change.
 - **Decision needed:** confirm sibling-range scope is what he wants, and ask
   which operations matter most so the first cut can be smaller.
+
+**Status: tabled, 2026-10-15.** After weighing the stability cost against the
+value, the maintainer chose not to take this on for now: the list of
+complications below is longer than the benefit justifies at the current size of
+the app. Nothing has been built and nothing needs to be undone. The notes
+below are kept so the assessment does not have to be redone.
+
+#### Risk assessment (2026-10-15)
+
+**What it cannot break.** Selection is view state, like the search query or the
+collapse overrides: no schema change, no migration, no export/import change.
+Every structural op is already id-based (`indent`, `outdent`, `moveSibling`,
+`move`, `deleteSubtree`, `toggleCompleted`) and `store.group()` makes N of
+them one undo step, so a range command is a loop over tested primitives. The
+on-disk format risk, the worst class in this app, is nil.
+
+**Where the risk is — in the interaction layer:**
+
+| Risk | Why it bites here | Mitigation |
+|---|---|---|
+| Event routing with no focused element | `06-keyboard.js` delegates on `e.target.closest('.title')`. Selected rows have no focused title, so keydowns land on `body`: Tab moves browser focus, Backspace does nothing useful, typing goes nowhere. | A selection mode with its own capture-phase handler, inert unless a selection exists. |
+| Selection surviving re-renders | While a filter is active `renderChildrenOf` rebuilds the tree and clears `elMap`; `reconcileChildren` reuses rows by `data-id`. Selection held on elements would silently vanish. | Selection is a set of structural ids in `view`, re-applied as a class in `applyNodeState` — the same lesson as `filterOpen`. |
+| Mirrors | Rows have two identities (structural vs content). A mirror row must be moved or deleted as the mirror, not the original (F58). | Selection holds structural ids only; every command acts on rows. |
+| Order inside a group | Indent top-down, outdent bottom-up; deletion mutates the list mid-loop. Classic off-by-one territory. | Compute the id list once, validate, then apply inside one `group()`. |
+| Interplay with newer features | Panel tracking is driven by `focusin`; Alt chords read `starTargetId()`; the Move/Mirror picker excludes one item's subtree; follow/stay assumes one item. | Decide which commands see a selection and make every other path ignore it. |
+| One-key destructive action | Backspace/Delete on a range removes N subtrees at once. | Undo restores the whole range as one step. |
+
+**An existing behaviour it would change.** `Shift+↑/↓` is currently native text
+selection inside a title (in a one-line title: select to the start or end).
+Using it to extend a row selection takes that over. It is the only existing key
+behaviour FR-7 would alter.
+
+**Containment, if it is ever built.** A new `20-selection.js` with a mode flag
+and a handler that is a no-op unless a selection exists, so the no-selection
+path stays byte-for-byte as it is today. Spike event routing and re-render
+survival *before* any commands. Keep the range arithmetic (contiguous visible
+siblings, skipping hidden-completed rows) in a pure module under `tests/`,
+like the query parser.
+
+**First cut, if revived.** Sibling ranges only; Tab / Shift+Tab, `Alt+↑/↓`,
+`Ctrl+Enter`, Delete, copy as markdown, drag, Esc. Defer Move to…, Mirror to…,
+starring and cross-parent or non-contiguous (Ctrl+click) selection: they touch
+the newest, least-settled code.
+
+**Open decisions (unanswered).** Which operations matter most; whether sibling
+ranges suffice or non-contiguous selection is needed; whether `Shift+↑/↓`
+should always extend row selection or only at the start/end of a title.
+
+**Revisit when** there is a concrete workflow that the current tools cannot
+serve — the usual candidates (moving a run of items: `Alt+M` per item;
+completing several: `Ctrl+Enter` per item; deleting a run) are each possible
+today one item at a time, and moving a *subtree* already moves everything under
+it in one step. A request framed as "I keep doing X to N items" with N large
+enough to hurt is the signal; "Workflowy has it" alone is not.
 
 ### FR-8 — on a mirror, show the other mirrors
 
@@ -523,6 +634,54 @@ different from "zoom directly into that node"). Note FR-11's rule already puts
 the caret on the zoom header when the item has no row — fine either way.
 Mirrors zoom into the original's subtree; the breadcrumb should say so.
 
+### FR-23 — hide items that link to a completed item
+
+**Reported as:** "Add an option to hide items that link to a completed item."
+
+Plausible reading: items carry a `[[link]]` to a project or parent task; when
+that target is completed, the items that reference it are finished business
+too, and should disappear with it when Hide completed is on.
+
+This is bigger than it sounds, because "hidden" is not a data filter here.
+Hide completed is one CSS rule on `.node.completed`, and four other places
+re-derive the same answer from `c.completed`: the search filter (F51), the
+jump palette (F70), the panel's backlink/mirror lists (F69) and the tag counts
+(F71). A second way to be hidden has to be taught to all of them, or they
+disagree about what is on screen — the exact class of bug F69 was written to
+end.
+
+- **Shape, if built:** one function, "is this item effectively done?"
+  (completed, or — with the option on — links to a completed item), used by
+  all five; a derived class on the row, kept current when a *target's*
+  completion flips (its backlink sources must be re-rendered: the index knows
+  them). An option under ☰ › View, off by default, meaningful only while Hide
+  completed is on.
+- **Cheaper alternative worth offering first:** a search operator, e.g.
+  `-links:done` / `links:done`, which filters without changing what "hidden"
+  means anywhere. S instead of M, no invariant touched, savable as a search.
+- **Questions before sizing:** (1) *Any* linked item completed, or *all* of
+  them? An item linking to two projects, one done, is the awkward case.
+  (2) Links in the title only, or in the note too? (3) Is the subtree under
+  such an item hidden with it, as a completed item's is? (4) Would the search
+  operator serve, or must it be a standing view setting?
+
+### FR-24 — `Alt+K`: jump without zooming
+
+**Reported as:** "`Ctrl+K` jumps to an item and zooms into it, so `Alt+K`
+could be the shortcut for moving the cursor only," keeping the zoomed-out view.
+
+The behaviour exists: `jumpToNode` (the panel's reveal-in-place) opens the
+path to an item, puts the caret on it, and changes zoom only when the item
+lies outside the current scope. `Alt+K` opens the same picker in a third
+jump flavour that ends in `jumpToNode` instead of a zoom.
+
+- Small: a picker mode, an `altChord` handler, a placeholder ("Go to… without
+  zooming"), help rows. `Alt+K` is free in Chrome and Firefox.
+- **Decision:** when the target is outside the current zoom, zoom out to the
+  root (what `jumpToNode` does today, recommended) — or refuse?
+- Optional: `Shift+Enter` inside the `Ctrl+K` picker as "go there without
+  zooming", so one picker serves both without remembering a second key.
+
 ---
 
 ## Suggested batches
@@ -531,8 +690,10 @@ Mirrors zoom into the original's subtree; the breadcrumb should say so.
 2. **Small wins**, same branch as the fixes: FR-9, FR-11, FR-2, FR-5, FR-10,
    FR-8, FR-4 → ship as v2.5.
 3. **Picker and filter work**: FR-6, FR-1, FR-12, FR-3 phase 1 → v2.5.x.
-4. **Selection** FR-7 → v2.6, its own branch and PRD section.
-5. FR-3 phase 2 after that, once phase 1 has been lived with.
+4. ~~**Selection** FR-7 → v2.6, its own branch and PRD section.~~ **Tabled
+   2026-10-15** — see FR-7.
+5. FR-3 phase 2 after that, once phase 1 has been lived with (still waiting on
+   what he actually uses in Better Search View).
 
 **Second batch (2026-10-12), proposed sequencing:**
 
@@ -574,3 +735,5 @@ Mirrors zoom into the original's subtree; the breadcrumb should say so.
 | 2026-10-13 | FR-8 shipped (F83): the panel's "Also appears in" lists the original and every mirror and marks where the caret is. |
 | 2026-10-13 | FR-22 shipped (F84): starred and linked-from rows zoom; leaves zoom to their parent with the item focused; Panel links preference and Alt+click. |
 | 2026-10-13 | FR-3 phase 1 shipped (F85): backlink rows show the line the link sits in, link highlighted. Phase 2 (collapsible children) awaits a concrete picture. |
+| 2026-10-15 | FR-7 (multi-item selection) tabled by decision: risk register, containment plan, first-cut scope and revisit criteria recorded under FR-7. No code written. |
+| 2026-12-08 | Third user batch triaged: BUG-4 (scope operator excludes the item that matches both sides — spec at fault, inclusive scope proposed), BUG-5 (Tags pane ignores the filter), FR-23 (hide items linking to a completed item — needs definition), FR-24 (`Alt+K` jump without zoom). |
