@@ -1,5 +1,6 @@
 ## v2.5.1 · 2026-12-08
 
+- **Go to an item without zooming (`Alt+K`).** Like `Ctrl+K`, but the caret lands on the item where it lives and the outline stays as it is. `Shift+Enter` in either finder does the other kind of jump.
 - **The Tags section follows your search.** With a search or a links filter on, the info panel lists only the tags among the results, not every tag in the outline.
 - **Search within now includes the matches themselves.** `test > #tag` finds a tagged item that itself contains *test*, not only tagged items nested inside one. Before, two items side by side gave no result.
 

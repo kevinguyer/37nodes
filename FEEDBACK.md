@@ -195,7 +195,7 @@ mechanism that keeps it current.
 | FR-21 | Tag counts exclude completed items; hide zero-count tags | Done (build 60, F71) | S | Low | Panel only; follows the global toggle |
 | FR-22 | Starred / backlink click zooms into the item | Done (build 89, F84) | S | Low | Leaf zooms to its parent with the item focused (decided 2026-10-13); pref + Alt+click |
 | FR-23 | Option: hide items that link to a completed item | Discuss | M | Medium | Needs a precise definition first; see questions |
-| FR-24 | `Alt+K`: jump to an item without zooming | Discuss | S | Low | Yes; the picker already has the behaviour (`jumpToNode`) |
+| FR-24 | `Alt+K`: jump to an item without zooming | Done (build 102, F87) | S | Low | Same picker; `Shift+Enter` does the other jump; outside the zoom it returns to the top level |
 
 ### FR-1 — several tags at once
 
@@ -739,3 +739,4 @@ jump flavour that ends in `jumpToNode` instead of a zoom.
 | 2026-12-08 | Third user batch triaged: BUG-4 (scope operator excludes the item that matches both sides — spec at fault, inclusive scope proposed), BUG-5 (Tags pane ignores the filter), FR-23 (hide items linking to a completed item — needs definition), FR-24 (`Alt+K` jump without zoom). |
 | 2026-12-08 | BUG-4 fixed: scope is inclusive — `a > b` finds b at or under an a (F76 amended; rule moved into the pure module with tests). |
 | 2026-12-08 | BUG-5 fixed: the Tags section counts the filtered view while a filter is active (F86). |
+| 2026-12-08 | FR-24 shipped (F87): `Alt+K` goes to an item without zooming; `Shift+Enter` in either jump picker does the other kind. |

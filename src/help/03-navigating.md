@@ -14,6 +14,7 @@ Click a bullet, or press `Alt+→` on an item, to zoom into it. `Alt+←` zooms 
 - With nothing typed it shows what you **edited most recently**, so `Ctrl+K` then `Enter` returns you to where you were.
 - **Same name in several places?** Type the path: `Projects/Log` finds the item called "Log" under an ancestor containing "Projects". `>` and `›` work as separators too, and `Projects/` lists everything inside a match. If a title really contains a slash, a query that finds nothing falls back to a literal search.
 - With **Hide completed** on, finished items are left out of the list.
+- **Go without zooming:** `Alt+K` opens the same finder, but puts the caret on the item where it lives and leaves your zoom alone, so you keep the whole outline in view. In either finder, `Shift+Enter` does the other one.
 
 ## Move to…
 
