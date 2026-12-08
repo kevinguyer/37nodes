@@ -25,7 +25,7 @@ of FR-12); third batch, received 2026-12-08 (BUG-4, BUG-5, FR-23, FR-24).
 | BUG-2 | Jumping (Ctrl+K) while the caret is in the zoom header leaves the old title in the header | Done (build 46, F41) | S | **Highest** — can corrupt a title |
 | BUG-3 | Cannot link to an item whose title itself contains a `[[link]]` | Declined (by design) | — | — |
 | BUG-4 | "Search within" (`a > b`) finds nothing when one item matches both sides | Done (build 100, F76) | S | High — the feature reads as broken |
-| BUG-5 | Tags pane ignores the active filter: lists every tag in the zoom, not the filtered view | Discuss | S | Medium |
+| BUG-5 | Tags pane ignores the active filter: lists every tag in the zoom, not the filtered view | Done (build 101, F86) | S | Medium |
 
 ### BUG-1 — ghost row after "Move to…"
 
@@ -738,3 +738,4 @@ jump flavour that ends in `jumpToNode` instead of a zoom.
 | 2026-10-15 | FR-7 (multi-item selection) tabled by decision: risk register, containment plan, first-cut scope and revisit criteria recorded under FR-7. No code written. |
 | 2026-12-08 | Third user batch triaged: BUG-4 (scope operator excludes the item that matches both sides — spec at fault, inclusive scope proposed), BUG-5 (Tags pane ignores the filter), FR-23 (hide items linking to a completed item — needs definition), FR-24 (`Alt+K` jump without zoom). |
 | 2026-12-08 | BUG-4 fixed: scope is inclusive — `a > b` finds b at or under an a (F76 amended; rule moved into the pure module with tests). |
+| 2026-12-08 | BUG-5 fixed: the Tags section counts the filtered view while a filter is active (F86). |

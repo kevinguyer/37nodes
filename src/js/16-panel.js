@@ -415,7 +415,9 @@ function ipStarredBody(body) {
 function ipTagsBody(body) {
   const tags = tagsForPanel(view.focusId);
   if (!tags.length) {
-    body.append(ipHint(view.focusId === ROOT_ID
+    body.append(ipHint(view.filter
+      ? 'No tags among these results.'
+      : view.focusId === ROOT_ID
       ? 'No tags yet. Type # in any item to tag it — the list of tags you already use appears as you type.'
       : 'No tags in this part of the outline. Zoom out to see the rest.'));
     return;
@@ -474,7 +476,7 @@ function renderInfoPanel() {
   }
   ipSection('starred', 'Starred', starredItems().length, ipStarredBody);
   ipSection('saved', 'Saved searches', ssList().length, ipSavedBody);
-  ipSection('tags', view.focusId === ROOT_ID ? 'Tags' : 'Tags in this view',
+  ipSection('tags', view.focusId === ROOT_ID && !view.filter ? 'Tags' : 'Tags in this view',
     tagsForPanel(view.focusId).length, ipTagsBody);
 }
 const ipRefresh = debounce(renderInfoPanel, 120);

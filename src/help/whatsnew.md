@@ -1,5 +1,6 @@
 ## v2.5.1 · 2026-12-08
 
+- **The Tags section follows your search.** With a search or a links filter on, the info panel lists only the tags among the results, not every tag in the outline.
 - **Search within now includes the matches themselves.** `test > #tag` finds a tagged item that itself contains *test*, not only tagged items nested inside one. Before, two items side by side gave no result.
 
 ## v2.5 · 2026-10-12

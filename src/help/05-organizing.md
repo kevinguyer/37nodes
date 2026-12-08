@@ -8,7 +8,7 @@ Any `#word` in a title or note is a tag, shown as a clickable chip. Click one to
 
 Typing `#` offers the tags you already use, most-used first, so a vocabulary stays a vocabulary instead of drifting into `#todo`, `#todos` and `#to-do`.
 
-The panel's **Tags** section lists every tag in view with a count of the items using it. With **Hide completed** on, the count covers only items you can see, and a tag used only on finished items drops out of the list (it is still offered when you type `#`).
+The panel's **Tags** section lists every tag in view with a count of the items using it. While a search is active it lists only the tags among the results, so it always describes what you are looking at; Shift+click one to narrow the search further. With **Hide completed** on, the count covers only items you can see, and a tag used only on finished items drops out of the list (it is still offered when you type `#`).
 
 ## Starred items
 
