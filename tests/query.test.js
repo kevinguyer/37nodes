@@ -18,7 +18,7 @@ vm.createContext(ctx);
 // the module is a plain script (function declarations): load it, then export
 vm.runInContext(fs.readFileSync(file, 'utf8') + `
   ;this.api = { queryTokens, parseQuery, queryGroupMatches, queryMarkRanges,
-                queryToggleTag, queryIsOnlyTag, queryIsOnlyLinks, queryQuote,
+                queryToggleTag, queryIsOnlyTag, queryIsOnlyLinks, queryQuote, queryScopeStep,
                 lowerWithMap, lowerSpanBack };`, ctx);
 const A = ctx.api;
 
@@ -107,6 +107,28 @@ eq('phrase keeps spacing', match('"foo bar"', item('foo  bar')), false);
   eq('negated links, linked item', A.queryGroupMatches(n[0], item('', '', { id: 'x' })), false);
   const u = A.parseQuery('links:"nobody"').groups; // unresolved: ids never set
   eq('unresolved links match nothing', A.queryGroupMatches(u[0], item('', '', { id: 'x' })), false);
+}
+
+/* --- scope walk: inclusive (BUG-4) --------------------------------------- */
+{
+  const step = (q, it, stage) => {
+    const r = A.queryScopeStep(A.parseQuery(q).groups, it, stage);
+    return [r.hit, r.next];
+  };
+  // one group: a plain search, the stage never moves
+  eq('plain hit', step('test', item('a test'), 0), [true, 0]);
+  eq('plain miss', step('test', item('other'), 0), [false, 0]);
+  // the reported case: one item matches both sides of "test > #tag"
+  eq('same item matches both sides', step('test > #tag', item('test one #tag'), 0), [true, 1]);
+  eq('anchor only: not a result, children advance', step('test > #tag', item('test two'), 0), [false, 1]);
+  eq('second side alone, no anchor above', step('test > #tag', item('x #tag'), 0), [false, 0]);
+  eq('second side under an anchor', step('test > #tag', item('x #tag'), 1), [true, 1]);
+  // chains: one item may satisfy several leading groups at once
+  eq('chain, all on one item', step('a > b > c', item('a b c'), 0), [true, 2]);
+  eq('chain, two of three', step('a > b > c', item('a b'), 0), [false, 2]);
+  eq('chain, groups are taken in order', step('a > b > c', item('b c'), 0), [false, 0]);
+  eq('chain, last group under two anchors', step('a > b > c', item('c'), 2), [true, 2]);
+  eq('negation inside a scope', step('test > -#tag', item('test one #tag'), 0), [false, 1]);
 }
 
 /* --- highlighting data ------------------------------------------------- */

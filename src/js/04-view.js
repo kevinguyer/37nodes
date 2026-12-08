@@ -84,16 +84,14 @@ function computeFilter() {
   const parsed = parseQuery(view.query);
   const groups = parsed.groups;
   if (!groups.length) { view.filter = null; return; }
-  const k = groups.length;
   // links: terms resolve by title against the whole document, once per run
   for (const g of groups) for (const t of g) if (t.kind === 'links') t.ids = linkedIdsFor(t.v);
   const skipCompleted = completedRowsHidden();
   const matched = new Set(), anc = new Set(), under = new Set();
   const focus = store.getNode(view.focusId);
-  // `stage` = how many leading groups an ancestor has already satisfied
-  // (F76). Taking each anchor as early as possible is always sufficient, so
-  // one pass suffices and cost stays linear. With one group, stage is
-  // always k-1 and this is a plain search.
+  // `stage` = how many leading groups have been satisfied at or above a node
+  // (F76; the rule itself is queryScopeStep in 04b). One pass, linear cost.
+  // With one group the stage never moves and this is a plain search.
   (function walk(n, ancIds, underMatch, stage) {
     const isFocus = n === focus;
     // a mirror matches on its target's text (it has none of its own); its
@@ -108,8 +106,9 @@ function computeFilter() {
         id: c.id, title: (c.title || '').toLowerCase(), note: (c.note || '').toLowerCase(),
         starred: !!c.starred, completed: !!c.completed,
       };
-      if (stage === k - 1) hit = queryGroupMatches(groups[k - 1], item);
-      else if (queryGroupMatches(groups[stage], item)) nextStage = stage + 1;
+      const step = queryScopeStep(groups, item, stage);
+      hit = step.hit;
+      nextStage = step.next;
     }
     // items made during this search don't match it; keep them on screen anyway
     const kept = !isFocus && view.filterExempt.has(n.id);

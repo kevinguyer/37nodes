@@ -152,6 +152,21 @@ function lowerSpanBack(text, map, start, end) {
   return [map[start], last + (text.codePointAt(last) > 0xFFFF ? 2 : 1)];
 }
 
+/* One step of the scope walk (F76). `stage` is how many leading groups have
+   been satisfied at or above this item. Scope is INCLUSIVE: an item that
+   satisfies a group may itself go on to be tested against the next one, so
+   "a > b" finds b at or under an a — the view that searching for a puts on
+   screen, narrowed by b. Returns whether this item is a result (it satisfied
+   the last group with all earlier ones satisfied at or above it) and the
+   stage its children start from. Taking each group as early as possible is
+   always sufficient, so one pass over the tree is enough. */
+function queryScopeStep(groups, item, stage) {
+  const last = groups.length - 1;
+  let st = stage;
+  while (st < last && queryGroupMatches(groups[st], item)) st++;
+  return { hit: st === last && queryGroupMatches(groups[last], item), next: st };
+}
+
 /* highlight ranges for a title: every occurrence of every needle, merged
    where they overlap or touch → [[start, end], …] in order */
 function queryMarkRanges(text, needles) {

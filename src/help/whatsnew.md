@@ -1,3 +1,7 @@
+## v2.5.1 · 2026-12-08
+
+- **Search within now includes the matches themselves.** `test > #tag` finds a tagged item that itself contains *test*, not only tagged items nested inside one. Before, two items side by side gave no result.
+
 ## v2.5 · 2026-10-12
 
 - **A Help Center.** This window: topic pages, search, a full keyboard reference and this list. `?` still jumps straight to the shortcuts.
