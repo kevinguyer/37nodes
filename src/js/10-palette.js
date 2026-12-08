@@ -15,6 +15,7 @@ let palShown = [];  // scored results currently rendered
 let palSel = 0;
 let palMode = 'jump'; // 'jump' | 'move' | 'mirror'
 let palMoveId = null; // in move / mirror mode: the node being moved or mirrored
+let palReveal = false; // jump mode: go to the item WITHOUT zooming into it (Alt+K, F87)
 let palFromId = null; // ...and the ROW the command was opened from (structural id)
 
 /* `up` is the index of the parent's entry (-1 at the top): the ancestor chain
@@ -206,7 +207,8 @@ function renderPalette() {
       ? 'Pick where it should live — it becomes the last item inside. ' + palStayHint()
       : palMode === 'mirror'
       ? 'Pick where the mirror should appear — it becomes the last item inside. ' + palStayHint()
-      : palShown.length ? 'Recently edited' : 'Type to jump to any item by title.');
+      : (palShown.length ? 'Recently edited' : 'Type to jump to any item by title.')
+        + (palReveal ? ' · Enter goes there · Shift+Enter zooms in.' : ' · Enter zooms in · Shift+Enter goes there without zooming.'));
   } else {
     let scored = palScorePath(q);
     if (!scored.length) scored = palScoreFlat(q);
@@ -266,16 +268,23 @@ function stayLandingId(id) {
   return t ? idOfTitle(t) : null;
 }
 
-function paletteAccept(i, follow = moveFollows()) {
+function paletteAccept(i, follow = moveFollows(), other = false) {
   if (palMode === 'move') return paletteMove(i, follow);
   if (palMode === 'mirror') return paletteMirror(i, follow);
-  return paletteGo(i);
+  // jumping: Shift+Enter does the other kind of jump than the key that opened
+  // the picker — zoom from Alt+K, go-without-zooming from Ctrl+K
+  return paletteGo(i, palReveal !== other);
 }
 
-function paletteGo(i) {
+function paletteGo(i, reveal = false) {
   const r = palShown[i];
   palDialogEl.close();
   if (!r || !store.getNode(r.id)) return;
+  // Go without zooming (F87): the caret lands on the item where it lives and
+  // the zoom is left alone — unless the item is outside it, when the view
+  // returns to the top level, since there is nowhere else to show it. This is
+  // the panel's reveal-in-place, so the two cannot drift apart.
+  if (reveal) { jumpToNode(r.id); return; }
   clearSearch(false);
   if (view.focusId !== r.id) {
     location.hash = '#' + r.id;
@@ -344,13 +353,14 @@ function palShow() {
   palDialogEl.showModal();
   palInputEl.focus();
 }
-function openPalette() {
+function openPalette(reveal = false) {
   if (palDialogEl.open) { palInputEl.focus(); palInputEl.select(); return; }
   palMode = 'jump';
+  palReveal = reveal;
   palMoveId = null;
   palItems = paletteIndex();
-  palInputEl.placeholder = PAL_JUMP_PH;
-  palDialogEl.setAttribute('aria-label', 'Jump to item');
+  palInputEl.placeholder = reveal ? 'Go to… (without zooming in)' : PAL_JUMP_PH;
+  palDialogEl.setAttribute('aria-label', reveal ? 'Go to item without zooming' : 'Jump to item');
   palShow();
 }
 function openMovePalette(id) {
@@ -406,8 +416,9 @@ palInputEl.addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp') { e.preventDefault(); palSetSel(palSel - 1); }
   else if (e.key === 'Enter') {
     e.preventDefault();
-    // Shift+Enter does the opposite of the preference (a no-op for jumping)
-    if (palShown.length) paletteAccept(palSel, e.shiftKey ? !moveFollows() : moveFollows());
+    // Shift+Enter does the opposite: of the follow/stay preference when
+    // moving or mirroring, of the kind of jump when jumping
+    if (palShown.length) paletteAccept(palSel, e.shiftKey ? !moveFollows() : moveFollows(), e.shiftKey);
   }
 });
 palResultsEl.addEventListener('click', e => {
@@ -445,4 +456,11 @@ document.addEventListener('keydown', e => {
   if (!id) return;
   e.preventDefault();
   openMirrorPalette(id);
+});
+/* Alt+K: the jump picker, but landing on the item where it lives instead of
+   zooming into it (F87) */
+document.addEventListener('keydown', e => {
+  if (!altChord(e, 'KeyK')) return;
+  e.preventDefault();
+  openPalette(true);
 });

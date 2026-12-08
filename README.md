@@ -37,7 +37,7 @@ See [PRD.md](PRD.md) for the full product requirements.
   an item and everything linked to or from it. Shift+click a tag chip to add it; ☆ saves a search (kept in this browser, not
   in exports) and the box remembers recent ones
 - **Jump palette** (`Ctrl+K`): fuzzy-match any item's title and zoom straight
-  to it from anywhere. Type `Parent/Child` to pick between same-named items,
+  to it from anywhere (`Alt+K` goes to it without zooming). Type `Parent/Child` to pick between same-named items,
   and with **Hide completed** on (`Alt+C`) finished items are left out
 - **Mirror to…** (`Alt+Shift+M`, or the ≡ menu): the same picker, but it leaves
   the item where it is and puts a live mirror of it inside the one you pick

@@ -16,11 +16,14 @@ let stDirty = true;
 let starCache = null;      // [node] in document order
 const tagCache = new Map(); // scope id -> Map(lowercased tag -> {tag, count})
 
+let tagFilterCache = null; // { filter, map }: the tag index of the filtered view
+
 function stSync() {
   if (!stDirty) return;
   stDirty = false;
   starCache = null;
   tagCache.clear();
+  tagFilterCache = null;
 }
 store.subscribe(ev => {
   if (ev.type === 'node' || ev.type === 'children' || ev.type === 'doc') stDirty = true;
@@ -95,12 +98,54 @@ function tagsAlphabetical(scopeId) {
    the panel narrows: tagsByUse feeds the `#` suggester, and a tag used only on
    finished items is still one worth reusing. */
 function tagsForPanel(scopeId) {
+  if (view.filter) return tagsInFilter(scopeId);
   const all = tagsAlphabetical(scopeId);
   if (!completedRowsHidden()) return all;
-  const lit = view.filter ? view.filter.tags : null;
-  return all
-    .filter(t => t.live > 0 || (lit && lit.has(t.tag.toLowerCase())))
-    .map(t => ({ ...t, count: t.live }));
+  return all.filter(t => t.live > 0).map(t => ({ ...t, count: t.live }));
+}
+
+/* The same question while a filter is up (F86): the view is then the filter's
+   results and everything beneath them (`under` — the rows that are not dimmed
+   context), so that is what gets counted, not the whole zoom. Hidden completed
+   items are already absent from `under`, so the count needs no second rule. A
+   tag the query itself asks for stays listed even at zero, to be clicked off.
+   Cached per filter object; a text edit does not recompute the filter but can
+   change tags, which is what the dirty flag in stSync is for. */
+function tagsInFilter(scopeId) {
+  stSync();
+  const f = view.filter;
+  let map = tagFilterCache && tagFilterCache.filter === f ? tagFilterCache.map : null;
+  if (!map) {
+    map = new Map();
+    (function walk(n) {
+      for (const c of n.children) {
+        if (!c.mirrorOf && f.under.has(c.id)) {
+          const seen = new Set();
+          const take = t => {
+            const k = t.toLowerCase();
+            if (seen.has(k)) return;
+            seen.add(k);
+            const e = map.get(k);
+            if (e) e.count++;
+            else map.set(k, { tag: t, count: 1 });
+          };
+          scanTags(c.title, take);
+          scanTags(c.note, take);
+        }
+        walk(c);
+      }
+    })(store.getNode(scopeId) || store.doc.root);
+    tagFilterCache = { filter: f, map };
+  }
+  const out = [...map.values()];
+  // the query's own tags, kept at zero if nothing visible carries them
+  for (const q of f.tags) {
+    if (!map.has(q)) {
+      const known = tagIndex(scopeId).get(q);
+      out.push({ tag: known ? known.tag : q, count: 0 });
+    }
+  }
+  return out.sort((a, b) => a.tag.toLowerCase().localeCompare(b.tag.toLowerCase()));
 }
 function tagsByUse(scopeId) {
   return [...tagIndex(scopeId).values()]

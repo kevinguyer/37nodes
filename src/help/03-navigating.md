@@ -14,6 +14,7 @@ Click a bullet, or press `Alt+→` on an item, to zoom into it. `Alt+←` zooms 
 - With nothing typed it shows what you **edited most recently**, so `Ctrl+K` then `Enter` returns you to where you were.
 - **Same name in several places?** Type the path: `Projects/Log` finds the item called "Log" under an ancestor containing "Projects". `>` and `›` work as separators too, and `Projects/` lists everything inside a match. If a title really contains a slash, a query that finds nothing falls back to a literal search.
 - With **Hide completed** on, finished items are left out of the list.
+- **Go without zooming:** `Alt+K` opens the same finder, but puts the caret on the item where it lives and leaves your zoom alone, so you keep the whole outline in view. In either finder, `Shift+Enter` does the other one.
 
 ## Move to…
 
@@ -32,9 +33,9 @@ By default the caret follows the item to its new home. If you would rather stay 
 - `is:starred` finds starred items; `-is:starred` finds the rest.
 - `is:done` finds completed items (nothing shows while **Hide completed** is on).
 - `links:"Project plan"` finds the item called *Project plan* and everything linked to or from it. Press `Alt+L` on any item (or use **Show linked items** in its ≡ menu, or the panel) to fill this in for you, and press it again to clear.
-- `acme > #urgent` finds `#urgent` items somewhere inside an item matching *acme*. Chain it for more levels: `acme > launch > #urgent`.
+- `acme > #urgent` searches *within* a search: it finds `#urgent` items among the matches for *acme* and everything inside them. Chain it for more levels: `acme > launch > #urgent`.
 
-- `>` must stand alone with spaces around it; the matches to its left are shown dimmed for context.
+- `>` must stand alone with spaces around it. Matches for the left side that are not results themselves are shown dimmed for context.
 - To search for a word that begins with `-`, put it in quotes: `"-5"`. Inside quotes, `\"` is a literal quote mark.
 - Matches are shown with their ancestors dimmed. Items keep their folds: a collapsed item stays collapsed, unless something inside it matches. Use ▸ to open or close items while searching; that changes only the search view, not your outline.
 - **Click a tag chip** to search for just that tag, and click it again to clear. **Shift+click** a chip, in the outline or the panel, to add it to the search you already have, or to take it back out.
